@@ -1,5 +1,5 @@
 /**
- * Einrasten beim Ziehen im Layoutmodus: Kanten und Mitten einer Box rasten an
+ * Einrasten beim Ziehen im Studio: Kanten und Mitten einer Box rasten an
  * Fanglinien ein – Leinwandrand und -mitte, Rasterränder des Designsets
  * (massvorgaben.json › raster), Story-Sicherheitszone sowie Kanten und Mitten der
  * übrigen sichtbaren Ebenen. Getroffene Linien werden als Ausrichtungshilfe angezeigt.

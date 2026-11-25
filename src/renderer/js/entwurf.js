@@ -14,6 +14,7 @@
  */
 import { pw, zustand, tief, speicherstatus, textAusVorlage, frage } from './kern.js';
 import * as satz from './satz.js';
+import { felderVorbelegen } from '../../gemeinsam/felder.js';
 
 const VERZOEGERUNG = 700;
 let zeitgeber = null;
@@ -33,7 +34,8 @@ function uhrzeit() {
 /** Neuen Entwurf aus einer Vorlage anlegen (noch nicht gespeichert). */
 export function ausVorlage(vorlage) {
   const kopie = tief(vorlage);
-  const inhalt = { texte: {}, fotos: {} };
+  // Printmaterial: Feld „Stand“ mit dem heutigen Datum vorbelegen (Entscheidung der Nutzerin 24.11.2026)
+  const inhalt = felderVorbelegen(kopie, { texte: {}, fotos: {} });
   const datum = new Date().toLocaleDateString('de-DE');
   return satz.vorbereiten({
     format: 'postwerk-entwurf/1',
@@ -113,7 +115,7 @@ function anwenden(stand) {
   const alt = { id: e.id, updatedAt: e.updatedAt, createdAt: e.createdAt, format: e.format };
   for (const k of Object.keys(e)) delete e[k];
   Object.assign(e, JSON.parse(stand), alt);
-  e.inhalt = e.seiten[e.seite];
+  satz.inhaltVerknuepfen(e);
   ungesichert = true;
   speicherstatus('offen', 'Ungespeicherte Änderungen');
   clearTimeout(zeitgeber);
@@ -187,14 +189,18 @@ export async function jetztSpeichern() {
   return false;
 }
 
-/** Layoutänderungen weiterer Fassungen in ihre Vorlagen übernehmen. */
+/**
+ * Layoutänderungen weiterer Fassungen in ihre Vorlagen übernehmen. Fassungen verdoppelter Seiten
+ * bleiben im Entwurf (sonst überschriebe eine Kopie das Layout ihrer Originalseite in der Vorlage).
+ */
 async function weitereSpeichern(e) {
-  for (const { id } of satz.weitereLayouts(e)) {
-    const v = tief(e.layouts[id].vorlage);
+  for (const { id, key, kopie } of satz.weitereLayouts(e)) {
+    if (kopie) continue;
+    const v = tief(e.layouts[key].vorlage);
     v.id = id;
     const r = await pw.vorlagen.speichern(v, 'Layout im Studio geändert');
     if (!r || !r.ok) return r ? r.fehler : 'Unbekannter Fehler';
-    delete e.layouts[id];
+    delete e.layouts[key];
   }
   return true;
 }

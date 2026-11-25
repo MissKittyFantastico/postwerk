@@ -32,7 +32,11 @@ const REGELN = {
   einzelwortErlaubt: '^[—–\\-•·/]+$',
 };
 
-export function markensetAufbauen(tokens, mass, symbolIndex) {
+/**
+ * @param druckbausteine  optional: Druckbausteine der Bibliothek (Printmaterial, 24.11.2026) – ihre Farbrollen
+ *                        kommen als Gruppe „Printmaterial“ dazu (nur Farben, die das Markenset nicht schon hat).
+ */
+export function markensetAufbauen(tokens, mass, symbolIndex, druckbausteine = null) {
   const farben = [];
   const gesehen = new Set();
   const gruppe = (name, obj) => {
@@ -47,6 +51,9 @@ export function markensetAufbauen(tokens, mass, symbolIndex) {
   gruppe('Marke', tokens.farben && tokens.farben.marke);
   gruppe('Kachelhintergrund', tokens.farben && tokens.farben.kachelHintergruende);
   gruppe('Symbolpalette', tokens.farben && tokens.farben.symbolPalette);
+  for (const fw of (druckbausteine && druckbausteine.farbwelten) || []) {
+    gruppe('Printmaterial', Object.fromEntries((fw.farben || []).map((f) => [f.name, f.hex])));
+  }
 
   const s = tokens.schriften || {};
   const schriften = ['display', 'text', 'mono']

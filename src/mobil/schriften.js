@@ -9,8 +9,13 @@
  * Entscheidung 07.11.2026 „genau wie am Rechner“: Für dieses eine Zeichen verweist die
  * Schriftfamilie auf das Arial des Geräts (local(), auf dem iPhone eingebaut) – keine Datei.
  *
- * schriftenEinrichten()  – Schriften in die Seite einhängen und laden (Anzeige und Textmessung)
- * schriftenEingebettet() – dieselben Regeln mit eingebetteten Dateien (für die Bildausgabe)
+ * Frei wählbare Schriften (Paket 3, Ordner frei/) lädt der Browser erst, wenn ein Text sie nutzt
+ * (Entscheidung 25.11.2026 „Grundstock sofort, Rest bei Bedarf“); die Markenschriften sofort.
+ *
+ * schriftenEinrichten()            – alle Schriften in die Seite einhängen, Markenschriften laden
+ * schriftenEingebettet(familien)   – dieselben Regeln der genannten Familien mit eingebetteten Dateien
+ *                                    (für die Bildausgabe; ein SVG-Bild darf nichts nachladen)
+ * familienVon(vorlage)             – Schriftfamilien der Texte einer Vorlage
  */
 const CSS = new URL('../renderer/css/schriften.css', import.meta.url);
 const TOKENS = new URL('../gemeinsam/designset/tokens.json', import.meta.url);
@@ -18,7 +23,10 @@ const FEST = (w) => new URL(`./schriften/NunitoSans-${w}.ttf`, import.meta.url);
 
 let regeln = null;
 const pfeile = []; // Teilschnitte nur für „→“ (Arial des Geräts)
-let eingebettet = null;
+const dateien = new Map(); // Adresse → data:-Adresse (je Schnitt einmal)
+const frei = (r) => /\/frei\//.test(r.url);
+/** Schrift, die die Darstellung ohne Angabe nimmt (darstellung.js). */
+const STANDARD = 'Nunito Sans';
 
 async function text(url) {
   const res = await fetch(url);
@@ -57,12 +65,12 @@ async function schriftRegeln() {
   return regeln;
 }
 
-const alsCss = (liste, adresse) => liste
+const alsCss = (liste, adresse, mitPfeilen = pfeile) => liste
   .map((r) => `@font-face { font-family: "${r.familie}"; src: url("${adresse(r)}"); font-weight: ${r.gewicht}; font-style: ${r.stil}; }`)
-  .concat(pfeile.map((r) => `@font-face { font-family: "${r.familie}"; src: ${r.lokal.map((n) => `local("${n}")`).join(', ')}; font-weight: ${r.gewicht}; font-style: ${r.stil}; unicode-range: U+2192; }`))
+  .concat(mitPfeilen.map((r) => `@font-face { font-family: "${r.familie}"; src: ${r.lokal.map((n) => `local("${n}")`).join(', ')}; font-weight: ${r.gewicht}; font-style: ${r.stil}; unicode-range: U+2192; }`))
   .join('\n');
 
-/** Schriften in die Seite einhängen und alle Schnitte laden. */
+/** Schriften in die Seite einhängen; die Markenschriften laden (freie lädt der Browser beim ersten Gebrauch). */
 export async function schriftenEinrichten() {
   const liste = await schriftRegeln();
   if (!document.getElementById('pw-schriften')) {
@@ -71,21 +79,24 @@ export async function schriftenEinrichten() {
     stil.textContent = alsCss(liste, (r) => r.url);
     document.head.append(stil);
   }
-  await Promise.all(liste.map((r) => document.fonts.load(`${r.stil} ${r.gewicht.split(' ')[0]} 40px "${r.familie}"`)));
+  await Promise.all(liste.filter((r) => !frei(r)).map((r) => document.fonts.load(`${r.stil} ${r.gewicht.split(' ')[0]} 40px "${r.familie}"`)));
 }
 
-/** Dieselben Regeln mit den Schriftdateien als data:-Adressen (ein SVG-Bild darf nichts nachladen). */
-export async function schriftenEingebettet() {
-  if (eingebettet) return eingebettet;
-  const liste = await schriftRegeln();
-  const daten = await Promise.all(liste.map(async (r) => {
+/** Schriftfamilien der Texte einer Vorlage. */
+export function familienVon(vorlage) {
+  return new Set((vorlage.layers || []).filter((l) => l.type === 'text').map((l) => (l.font && l.font.family) || STANDARD));
+}
+
+/** Dieselben Regeln mit den Schriftdateien als data:-Adressen – nur für die genannten Familien. */
+export async function schriftenEingebettet(familien) {
+  const liste = (await schriftRegeln()).filter((r) => familien.has(r.familie));
+  await Promise.all(liste.filter((r) => !dateien.has(r.url)).map(async (r) => {
     const res = await fetch(r.url);
     if (!res.ok) throw new Error(`${r.url}: ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return 'data:font/ttf;base64,' + btoa(bin);
+    dateien.set(r.url, 'data:font/ttf;base64,' + btoa(bin));
   }));
-  eingebettet = alsCss(liste, (r) => daten[liste.indexOf(r)]);
-  return eingebettet;
+  return alsCss(liste, (r) => dateien.get(r.url), pfeile.filter((r) => familien.has(r.familie)));
 }

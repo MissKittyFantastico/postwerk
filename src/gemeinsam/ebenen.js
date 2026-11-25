@@ -12,3 +12,9 @@ export const istGrafik = (l) => l.type === 'image' && Boolean(l.medium || l.graf
 
 /** Fotofeld, das beim Befüllen ein eigenes Foto bekommt (ohne unscharfen Hintergrund). */
 export const istFotofeld = (l) => l.type === 'image' && !istGrafik(l) && l.role !== 'background-blur' && l.editable !== false;
+
+/**
+ * Fotofeld, das ohne eigenes Bild leer bliebe. Felder mit Vorgabe (Flyer 24.11.2026: Vereinslogo der Gruppe „logo“,
+ * austauschbar) zeigen ohne Eingabe ihre Vorgabe und fehlen nie.
+ */
+export const brauchtFoto = (l) => istFotofeld(l) && !l.vorgabe;

@@ -2,6 +2,24 @@
 
 export const pw = window.postwerk;
 
+/** macOS? Nur die Mac-Fassung am Rechner meldet 'darwin'; Windows und Handy-Fassung: nein. */
+export const istMac = Boolean(pw && pw.plattform === 'darwin');
+/** Befehlstaste eines Tastenkürzels: ⌘ auf dem Mac, Strg unter Windows. */
+export const befehlsTaste = (ev) => (istMac ? ev.metaKey : ev.ctrlKey);
+/** Handy-Fassung (Browser, Bedienung per Finger)? */
+export const istHandy = Boolean(pw && pw.mobil);
+/**
+ * Tastenangabe in Texten: unter Windows unverändert, auf dem Mac „Strg + Umschalt + G“ → „⇧⌘G“, „Strg + Z“ → „⌘Z“;
+ * am Handy (keine Tastatur) der Knopf oben: „Strg + Z“ → „↶ oben“.
+ */
+export const tastenText = (s) => (istMac ? String(s).replace(/Strg \+ Umschalt \+ /g, '⇧⌘').replace(/Strg \+ /g, '⌘') : istHandy ? String(s).replace(/Strg \+ Z\b/g, '↶ oben') : s);
+/** Mac-Wortlaut der Oberfläche einsetzen: Elemente mit data-mac bekommen dessen Text, Tastenangaben in title ⌘. */
+export function macWortlaut(wurzel = document) {
+  if (!istMac) return;
+  for (const e of wurzel.querySelectorAll('[data-mac]')) e.textContent = e.dataset.mac;
+  for (const e of wurzel.querySelectorAll('[title*="Strg"]')) e.title = tastenText(e.title);
+}
+
 export const zustand = {
   vorlagen: [],
   einstellungen: {},
@@ -14,9 +32,10 @@ export const zustand = {
    */
   entwurf: null,
   auswahl: null, // Ebenen-Id
-  markiert: null, // Mehrfachauswahl im Layoutmodus (Ebenen-Ids), gilt nur, solange sie „auswahl“ enthält
+  markiert: null, // Mehrfachauswahl (Ebenen-Ids), gilt nur, solange sie „auswahl“ enthält
   einzeln: false, // über die Ebenenliste gewählt: Gruppen nicht erweitern
-  layoutmodus: false,
+  ausschnitt: null, // Ebenen-Id des Fotos, dessen Ausschnitt gerade verschoben wird (Doppelklick)
+  schritt: 'gestalten', // Studio: 'gestalten' oder 'veroeffentlichen' (eigener Schritt, Paket 3)
   zoom: 1,
 };
 
@@ -220,4 +239,9 @@ export function dateinameBauen(name, vorlage) {
     .replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss')
     .replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 60);
   return `${stempel}_${rein}_${vorlage.width}x${vorlage.height}`;
+}
+
+/** Beschriftetes Eingabefeld für Dialoge (Name, Eingabe, Hilfe darunter). */
+export function feld(name, eingabe, hilfe) {
+  return el('label', { class: 'feld' }, [el('span', { class: 'name' }, [name]), eingabe, hilfe ? el('small', { class: 'hilfe', text: hilfe }) : null]);
 }

@@ -30,6 +30,9 @@
   body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   main { min-height: 0; }
   button, input, textarea, select { font: inherit; color: inherit; }
+  /* Auswahlfelder in eigener Darstellung (Safari zeigt sonst hell mit blasser Schrift) */
+  select { -webkit-appearance: none; appearance: none; color: var(--text); background: var(--panel-2) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%2399A1AE%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 34px !important; border: 1px solid var(--line-hell); border-radius: var(--r); min-height: 44px; }
+  select option, select optgroup { background: var(--panel); color: var(--text); }
   [hidden] { display: none !important; }
 
   header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
@@ -108,27 +111,103 @@
   .tasten { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; justify-content: center; margin: 10px 0; }
   .tasten button { height: 48px; }
   .ergebnis img { width: 100%; border-radius: var(--r); display: block; margin: 10px 0; }
-  /* Elemente der Bibliothek (Einfügen, Austauschen): Kacheln auf Mittelgrau, damit helle und
-     dunkle Farbvarianten gleich gut zu sehen sind */
+  /* Baukasten (baukasten.js wie am Rechner): Kacheln auf Mittelgrau, damit helle und dunkle Farbvarianten
+     gleich gut zu sehen sind */
   .wahlkopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 8px; }
-  .filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .filter select { width: 100%; min-width: 0; padding: 0 10px; }
-  input[type=search] { width: 100%; min-height: 44px; padding: 0 12px; margin-bottom: 10px; border-radius: var(--r);
+  .baukasten-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .baukasten-filter > input, .baukasten-filter > small { grid-column: 1 / -1; }
+  .baukasten-filter select, .baukasten-filter input { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: var(--r);
     border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; }
-  .elementraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-  .elementraster.breit { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .elementraster.eins { grid-template-columns: 1fr; } /* Bausteine: Vorschau bis 240 px breit */
-  .element { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 4px 6px;
+  .baukasten-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .baukasten-raster.druckbausteine { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .baukasten-raster.bausteine { grid-template-columns: 1fr; } /* Bausteine: Vorschau bis 240 px breit */
+  .baukasten-teil { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 4px 6px;
     border-radius: var(--r); border: 2px solid transparent; background: var(--stage); color: #fff; }
-  .element[aria-current="true"] { border-color: var(--akzent-hell); }
-  .element img { width: 100%; height: 56px; object-fit: contain; }
-  .element small { font-size: 11px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .element.zeile { width: 100%; align-items: flex-start; padding: 10px 12px; margin-bottom: 6px; background: var(--panel-2); border-color: var(--line); color: var(--text); text-align: left; }
-  .element.zeile small { color: var(--dim); }
+  .baukasten-teil img { width: 100%; height: 56px; object-fit: contain; }
+  .baukasten-teil small { font-size: 11px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .baukasten-inhalt h4.mikro { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 14px 2px 6px; }
+  .baukasten-liste small { display: block; }
   /* Vorschau eines Bausteins: verkleinerter Inhalt ab der linken oberen Ecke (kein Zentrieren nach
      der unverkleinerten Breite – das schnitt links ab) */
   .baustein-buehne { overflow: hidden; flex: none; max-width: 100%; }
   .zeilen { display: flex; gap: 8px; flex-wrap: wrap; }
+  .zeilen.klein { margin-top: 4px; }
+  .buehne .hilfen { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .fassungsfrage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; padding: 10px 12px;
+    background: var(--panel-2); border: 1px solid var(--akzent); border-radius: var(--r); font-size: 14px; }
+  .fassungsfrage .frage { flex: 1 1 100%; }
+  .hilfe { display: block; color: var(--dim); font-size: 12px; margin-top: 4px; }
+  .hilfe.rechtstext { color: var(--signal); margin: 0 0 4px; }
+  .mass { color: var(--dim); font-size: 13px; margin: 10px 0 0; white-space: pre-line; }
+  .angaben { padding: 12px; margin-bottom: 14px; background: var(--panel); border: 1px solid var(--akzent); border-radius: var(--r); }
+  .angabenkopf { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .angabenkopf small { color: var(--dim); }
+  .fotofeld.gewaehlt { border-color: var(--akzent); }
+  .fotofeld .vorschau.logo { background-size: contain; background-repeat: no-repeat; background-color: #fff; }
+  .knopf.warn { color: var(--signal); }
+
+  /* Gestaltung (eigenschaften.js wie am Rechner) */
+  .eigenschaften { margin-top: 14px; }
+  .eigenschaften-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .eigenschaften-kopf .art { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .eigenschaften-kopf .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eigenschaften-abschnitt { padding: 12px; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+  .eigenschaften-abschnitt > h3.mikro, .eigenschaften-abschnitt > summary { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; font-weight: 600; }
+  details.eigenschaften-abschnitt > summary { min-height: 32px; cursor: pointer; }
+  .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .feld select, .feld input[type=number], .feld input[type=color] { width: 100%; min-height: 44px; padding: 0 10px; border-radius: var(--r);
+    border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; }
+  .farbwahl input[type=color] { width: 52px; min-height: 44px; padding: 2px; flex: none; border-radius: var(--r); border: 1px solid var(--line-hell); background: var(--panel); }
+  .farbwahl input[type=text] { min-height: 44px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; min-width: 0; }
+  .reihe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .knopfreihe { margin: 6px 0; }
+  .schalter { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
+  .schalter input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent-color: var(--akzent); }
+  .schalter .txt small { display: block; color: var(--dim); font-size: 12px; }
+  .schalter.aus { opacity: .5; }
+  .farbfelder { display: flex; flex-wrap: wrap; gap: 6px; }
+  .farbfeld { width: 34px; height: 34px; border-radius: 8px; border: 2px solid var(--line-hell); }
+  .farbfeld.aktiv { border-color: #fff; box-shadow: 0 0 0 2px var(--akzent); }
+  .farbfeld.leer { background: repeating-linear-gradient(45deg, var(--panel), var(--panel) 6px, var(--panel-3) 6px, var(--panel-3) 12px); }
+  .markenhinweis { display: block; color: var(--signal); font-size: 12px; margin-top: 4px; }
+  .hinweiskasten { padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+  .hinweiskasten.abweichung { border-color: var(--signal); }
+  .hinweiskasten.fehler { border-color: var(--gefahr); }
+  .hinweiskasten ul, .befunde ul { margin: 6px 0 0; padding-left: 18px; }
+  .befunde { padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); }
+  .befunde.fehler { border-color: var(--gefahr); }
+  .befunde.warn { border-color: var(--signal); }
+  .auswahlliste .schalter { border-bottom: 1px solid var(--line); }
+  p.mikro { color: var(--dim); font-size: 13px; }
+
+  /* Seiten (seitenleiste.js wie am Rechner) */
+  .seitenkopf { display: flex; justify-content: space-between; color: var(--dim); font-size: 13px; margin: 8px 2px; }
+  .seitenreihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .seitenkachel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .seitenkachel.aktiv { border-color: var(--akzent); box-shadow: 0 0 0 1px var(--akzent); }
+  .seitenwahl { position: relative; display: flex; justify-content: center; width: 100%; min-height: 72px; padding: 8px; border: 0; background: var(--stage); }
+  .seitenbild { overflow: hidden; background: #fff; }
+  .seitenbild.leer { background: var(--panel-3); }
+  .seitennummer { position: absolute; left: 6px; top: 6px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); font-size: 12px; }
+  .seitenstand { position: absolute; right: 6px; bottom: 6px; padding: 0 6px; border-radius: 9px; background: var(--signal); color: #101216; font-size: 11px; }
+  .seitenstand.ok { background: var(--ok); }
+  .seitenaktionen { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .seitenaktion { min-height: 44px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 16px; }
+  .seitenaktion + .seitenaktion { border-left: 1px solid var(--line); }
+  .seitenaktion:disabled { opacity: .3; }
+
+  /* Filter (filterchips.js wie am Rechner) */
+  .schalterreihe { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .schalterreihe::-webkit-scrollbar { display: none; }
+  .schalterreihe .mikro { flex: none; color: var(--dim); font-size: 12px; }
+  .schalter-chip { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line-hell); background: var(--panel-2); font-size: 14px; }
+  .schalter-chip[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .schalter-chip small { opacity: .7; margin-left: 4px; }
+  .schalter-chip:disabled { opacity: .4; }
+  .aktivefilter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; }
+  .aktivefilter .mikro { color: var(--dim); }
+  .filterchip { display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; border-radius: 16px; background: var(--panel-3); }
+  .filterchip-weg { min-width: 36px; min-height: 32px; border: 0; background: none; }
 
   /* Meldungen und Dialog (kern.js) */
   #meldungen { position: fixed; left: 12px; right: 12px; top: calc(60px + var(--oben)); z-index: 20; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -159,6 +238,7 @@
 <main id="ansicht"></main>
 <nav class="unten" id="navigation">
   <button data-ziel="vorlagen" aria-current="true">Vorlagen</button>
+  <button data-ziel="print">Print</button>
   <button data-ziel="entwuerfe">Entwürfe</button>
   <button data-ziel="info">Info</button>
 </nav>

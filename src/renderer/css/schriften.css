@@ -14,3 +14,57 @@
 @font-face { font-family: "Space Mono"; src: url("../schriften/SpaceMono-Regular.ttf"); font-weight: 400; font-style: normal; }
 @font-face { font-family: "Space Mono"; src: url("../schriften/SpaceMono-Bold.ttf"); font-weight: 700; font-style: normal; }
 @font-face { font-family: "Space Mono"; src: url("../schriften/SpaceMono-BoldItalic.ttf"); font-weight: 700; font-style: italic; }
+
+/* --- Freie Schriften: Anfang (erzeugt von werkzeuge/schriften-uebernehmen.js) --- */
+@font-face { font-family: "Montserrat"; src: url("../schriften/frei/montserrat/Montserrat%5Bwght%5D.ttf"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "Montserrat"; src: url("../schriften/frei/montserrat/Montserrat-Italic%5Bwght%5D.ttf"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "Open Sans"; src: url("../schriften/frei/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf"); font-weight: 300 800; font-style: normal; }
+@font-face { font-family: "Open Sans"; src: url("../schriften/frei/opensans/OpenSans-Italic%5Bwdth%2Cwght%5D.ttf"); font-weight: 300 800; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Thin.ttf"); font-weight: 100; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-ExtraLight.ttf"); font-weight: 200; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Light.ttf"); font-weight: 300; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Medium.ttf"); font-weight: 500; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-SemiBold.ttf"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Bold.ttf"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-ExtraBold.ttf"); font-weight: 800; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Black.ttf"); font-weight: 900; font-style: normal; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-ThinItalic.ttf"); font-weight: 100; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-ExtraLightItalic.ttf"); font-weight: 200; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-LightItalic.ttf"); font-weight: 300; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-Italic.ttf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-MediumItalic.ttf"); font-weight: 500; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-SemiBoldItalic.ttf"); font-weight: 600; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-BoldItalic.ttf"); font-weight: 700; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-ExtraBoldItalic.ttf"); font-weight: 800; font-style: italic; }
+@font-face { font-family: "Lato"; src: url("../schriften/frei/lato/Lato-BlackItalic.ttf"); font-weight: 900; font-style: italic; }
+@font-face { font-family: "Inter"; src: url("../schriften/frei/inter/Inter%5Bopsz%2Cwght%5D.ttf"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "Inter"; src: url("../schriften/frei/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "Raleway"; src: url("../schriften/frei/raleway/Raleway%5Bwght%5D.ttf"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "Raleway"; src: url("../schriften/frei/raleway/Raleway-Italic%5Bwght%5D.ttf"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "Work Sans"; src: url("../schriften/frei/worksans/WorkSans%5Bwght%5D.ttf"); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: "Work Sans"; src: url("../schriften/frei/worksans/WorkSans-Italic%5Bwght%5D.ttf"); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: "DM Sans"; src: url("../schriften/frei/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf"); font-weight: 100 1000; font-style: normal; }
+@font-face { font-family: "DM Sans"; src: url("../schriften/frei/dmsans/DMSans-Italic%5Bopsz%2Cwght%5D.ttf"); font-weight: 100 1000; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../schriften/frei/sourcesans3/SourceSans3%5Bwght%5D.ttf"); font-weight: 200 900; font-style: normal; }
+@font-face { font-family: "Source Sans 3"; src: url("../schriften/frei/sourcesans3/SourceSans3-Italic%5Bwght%5D.ttf"); font-weight: 200 900; font-style: italic; }
+@font-face { font-family: "Merriweather"; src: url("../schriften/frei/merriweather/Merriweather%5Bopsz%2Cwdth%2Cwght%5D.ttf"); font-weight: 300 900; font-style: normal; }
+@font-face { font-family: "Merriweather"; src: url("../schriften/frei/merriweather/Merriweather-Italic%5Bopsz%2Cwdth%2Cwght%5D.ttf"); font-weight: 300 900; font-style: italic; }
+@font-face { font-family: "Playfair Display"; src: url("../schriften/frei/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"); font-weight: 400 900; font-style: normal; }
+@font-face { font-family: "Playfair Display"; src: url("../schriften/frei/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf"); font-weight: 400 900; font-style: italic; }
+@font-face { font-family: "Lora"; src: url("../schriften/frei/lora/Lora%5Bwght%5D.ttf"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Lora"; src: url("../schriften/frei/lora/Lora-Italic%5Bwght%5D.ttf"); font-weight: 400 700; font-style: italic; }
+@font-face { font-family: "Libre Baskerville"; src: url("../schriften/frei/librebaskerville/LibreBaskerville%5Bwght%5D.ttf"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Libre Baskerville"; src: url("../schriften/frei/librebaskerville/LibreBaskerville-Italic%5Bwght%5D.ttf"); font-weight: 400 700; font-style: italic; }
+@font-face { font-family: "Quicksand"; src: url("../schriften/frei/quicksand/Quicksand%5Bwght%5D.ttf"); font-weight: 300 700; font-style: normal; }
+@font-face { font-family: "Comfortaa"; src: url("../schriften/frei/comfortaa/Comfortaa%5Bwght%5D.ttf"); font-weight: 300 700; font-style: normal; }
+@font-face { font-family: "Fredoka"; src: url("../schriften/frei/fredoka/Fredoka%5Bwdth%2Cwght%5D.ttf"); font-weight: 300 700; font-style: normal; }
+@font-face { font-family: "Oswald"; src: url("../schriften/frei/oswald/Oswald%5Bwght%5D.ttf"); font-weight: 200 700; font-style: normal; }
+@font-face { font-family: "Bebas Neue"; src: url("../schriften/frei/bebasneue/BebasNeue-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Anton"; src: url("../schriften/frei/anton/Anton-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Caveat"; src: url("../schriften/frei/caveat/Caveat%5Bwght%5D.ttf"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Dancing Script"; src: url("../schriften/frei/dancingscript/DancingScript%5Bwght%5D.ttf"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Pacifico"; src: url("../schriften/frei/pacifico/Pacifico-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Amatic SC"; src: url("../schriften/frei/amaticsc/AmaticSC-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Amatic SC"; src: url("../schriften/frei/amaticsc/AmaticSC-Bold.ttf"); font-weight: 700; font-style: normal; }
+/* --- Freie Schriften: Ende --- */

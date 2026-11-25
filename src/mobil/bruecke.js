@@ -4,12 +4,14 @@
  * die Handy-Fassung sie braucht. So arbeiten kern.js, entwurf.js, satz.js und darstellung.js
  * unverändert.
  *
- * Daten:
- *   daten/vorlagen.json  mitgelieferte Vorlagen (ohne Beispielfotos), gebaut mit werkzeuge/mobil-bauen.js
- *   daten/medien.json    Grafiken der Vorlagen, Logos und Badges als data:-Adressen { name: daten }
- *   daten/baukasten.json Baukasten wie am Rechner, dazu „passend“ (Symbolgrafik → Farbvariante)
- *   daten/symbole/…      Symbolbibliothek je Farbvariante und Füllung, erst bei Bedarf geladen
- *   IndexedDB            Entwürfe, am Handy geänderte Vorlagen, eigene Fotos, Einstellungen (speicher.js)
+ * Daten (gebaut mit werkzeuge/mobil-bauen.js; „Grundstock sofort, Rest bei Bedarf“, 25.11.2026):
+ *   daten/start.json         Bereiche (je Kachel), Vorschau-Vorlage je Kachel, Baukasten wie am Rechner
+ *                            mit „passend“ (Symbolgrafik → Farbkombination, Drehung)
+ *   daten/bereiche/….json    Vorlagen einer Kachel – erst, wenn die Kachel oder ein Entwurf daraus öffnet
+ *   daten/druck.json         Plakat-/Urkunden- und Flyer-Bausteine, leere Flyerformate – erst für Druckvorlagen
+ *   daten/medien/…           Grafiken einzeln; der Browser lädt nur, was gezeigt wird
+ *   IndexedDB                Entwürfe, am Handy geänderte Vorlagen, eigene Fotos, Einstellungen (speicher.js)
+ * Einmal Geladenes legt der Service Worker ab (sw.js); danach geht es ohne Internet.
  *
  * Muss vor kern.js geladen werden (kern.js liest window.postwerk beim Laden): erst
  * `await bruecke.bereit()`, dann die Oberfläche importieren.
@@ -18,6 +20,7 @@ import * as speicher from './speicher.js';
 import { markensetAufbauen } from '../gemeinsam/markenset.js';
 
 const DATEN = new URL('daten/', document.baseURI);
+const MEDIEN = new URL('medien/', DATEN);
 const DESIGNSET = new URL('../gemeinsam/designset/', import.meta.url);
 
 const ok = (daten) => ({ ok: true, daten });
@@ -26,7 +29,7 @@ const sicher = (fn) => async (...a) => { try { return ok(await fn(...a)); } catc
 const tief = (o) => JSON.parse(JSON.stringify(o));
 const neueId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const stand = { mitgeliefert: new Map(), medien: new Map(), fotos: new Map(), markenset: null, baukasten: null, symbolPaket: new Map(), pakete: new Map() };
+const stand = { mitgeliefert: new Map(), fotos: new Map(), markenset: null, baukasten: null, bereiche: [], geladen: new Map(), grafiken: new Set() };
 
 async function json(url) {
   const r = await fetch(url);
@@ -34,17 +37,17 @@ async function json(url) {
   return r.json();
 }
 
-/** Mitgelieferte Vorlagen, Grafiken, Markenset und eigene Fotos laden. */
+/** Grundstock (Übersicht, Baukasten), Markenset und eigene Fotos laden. */
 export async function bereit() {
-  const [vorlagen, medien, baukasten, tokens, mass, symbole] = await Promise.all([
-    json(new URL('vorlagen.json', DATEN)), json(new URL('medien.json', DATEN)), json(new URL('baukasten.json', DATEN)),
+  const [start, tokens, mass, symbole] = await Promise.all([
+    json(new URL('start.json', DATEN)),
     json(new URL('tokens.json', DESIGNSET)), json(new URL('massvorgaben.json', DESIGNSET)), json(new URL('symbole-index.json', DESIGNSET)),
   ]);
-  for (const v of vorlagen) stand.mitgeliefert.set(v.id, v);
-  for (const [n, d] of Object.entries(medien)) stand.medien.set(n, d);
-  stand.baukasten = baukasten;
-  for (const [schluessel, m] of Object.entries(baukasten.symbole.dateien)) stand.symbolPaket.set(m, schluessel.split('|').slice(0, 2).join('-'));
-  stand.markenset = markensetAufbauen(tokens, mass, symbole);
+  for (const v of start.vertreter) stand.mitgeliefert.set(v.id, v);
+  stand.bereiche = start.bereiche;
+  stand.grafiken = new Set(start.grafiken); // nur mitgelieferte Grafiken haben eine Adresse in daten/medien
+  stand.baukasten = start.baukasten;
+  stand.markenset = markensetAufbauen(tokens, mass, symbole, stand.baukasten.druckbausteine);
   await fotosAufraeumen();
   for (const name of await speicher.schluessel('fotos')) {
     const f = await speicher.holen('fotos', name);
@@ -54,42 +57,40 @@ export async function bereit() {
   return postwerk;
 }
 
-/** Eigene Fotos, die kein Entwurf mehr nutzt, entfernen (Speicherplatz am Handy). */
+/** Eigene Fotos und eingefärbte Symbole, die weder ein Entwurf noch eine am Handy geänderte Vorlage nutzt, entfernen (Speicherplatz). */
 async function fotosAufraeumen() {
   const genutzt = new Set();
-  for (const e of await speicher.alle('entwuerfe')) {
+  for (const e of [...await speicher.alle('entwuerfe'), ...await speicher.alle('vorlagen')]) {
     JSON.stringify(e, (k, w) => { if (k === 'medium' && typeof w === 'string') genutzt.add(w); return w; });
   }
   for (const name of await speicher.schluessel('fotos')) if (!genutzt.has(name)) await speicher.entfernen('fotos', name);
 }
 
-/** Symbolpaket (z. B. „07-mit“) laden; seine Grafiken stehen danach über medienUrl bereit. */
-function symbolPaket(paket) {
-  if (!stand.pakete.has(paket)) {
-    const laden = json(new URL(`symbole/${paket}.json`, DATEN)).then((inhalt) => {
-      for (const [n, svg] of Object.entries(inhalt)) stand.medien.set(n, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
-    });
-    laden.catch(() => stand.pakete.delete(paket)); // beim nächsten Mal neu versuchen
-    stand.pakete.set(paket, laden);
+/** Einmal laden, bei Fehlschlag beim nächsten Mal neu versuchen. */
+function einmal(schluessel, laden) {
+  if (!stand.geladen.has(schluessel)) {
+    const p = laden();
+    p.catch(() => stand.geladen.delete(schluessel));
+    stand.geladen.set(schluessel, p);
   }
-  return stand.pakete.get(paket);
+  return stand.geladen.get(schluessel);
 }
 
-/** Symbolgrafiken, die Entwürfe oder Vorlagen nutzen, vor dem Zeichnen laden. */
-async function medienSichern(daten) {
-  const pakete = new Set();
-  JSON.stringify(daten, (k, w) => {
-    if (k === 'medium' && typeof w === 'string' && !stand.medien.has(w) && stand.symbolPaket.has(w)) pakete.add(stand.symbolPaket.get(w));
-    return w;
+/** Vorlagen einer Kachel laden (beim ersten Mal aus dem Netz, danach aus der Ablage des Service Workers). */
+function bereichLaden(kachel) {
+  const b = stand.bereiche.find((x) => x.kachel === kachel);
+  if (!b) return Promise.resolve(false);
+  return einmal('bereich:' + kachel, async () => {
+    const inhalt = await json(new URL(b.datei, document.baseURI));
+    for (const v of inhalt.vorlagen) stand.mitgeliefert.set(v.id, v);
+    return true;
   });
-  await Promise.all([...pakete].map(symbolPaket));
-  return daten;
 }
 
-/** Adresse eines Mediums: eigenes Foto (Blob) oder mitgelieferte Grafik. */
+/** Adresse eines Mediums: eigenes Foto (Blob) oder mitgelieferte Grafik (Datei, lädt erst beim Zeigen). */
 function medienUrl(name) {
   if (!name) return '';
-  return stand.fotos.get(name) || stand.medien.get(name) || '';
+  return stand.fotos.get(name) || (stand.grafiken.has(name) ? new URL(name, MEDIEN).href : '');
 }
 
 /** Name eines Fotos wie am Rechner: Prüfsumme des Inhalts (20 Zeichen) + Endung. */
@@ -106,7 +107,7 @@ async function fotoSpeichern(blob, endung) {
 }
 
 function entwurfKurz(e) {
-  return { id: e.id, name: e.name, vorlageId: e.vorlageId, vorlageName: e.vorlage && e.vorlage.name, updatedAt: e.updatedAt, createdAt: e.createdAt, vorlage: e.vorlage, inhalt: e.inhalt };
+  return { id: e.id, name: e.name, vorlageId: e.vorlageId, vorlageName: e.vorlage && e.vorlage.name, updatedAt: e.updatedAt, createdAt: e.createdAt, vorlage: e.vorlage, inhalt: e.inhalt, seitenfolge: e.seitenfolge };
 }
 
 const postwerk = {
@@ -119,7 +120,7 @@ const postwerk = {
       const eigen = new Map((await speicher.alle('vorlagen')).map((v) => [v.id, v]));
       const liste = [...stand.mitgeliefert.values()].map((v) => tief(eigen.get(v.id) || v));
       for (const [id, v] of eigen) if (!stand.mitgeliefert.has(id)) liste.push(tief(v));
-      return medienSichern(liste);
+      return liste;
     }),
     speichern: sicher(async (vorlage, grund) => {
       if (!vorlage || !vorlage.name) throw new Error('Die Vorlage braucht einen Namen.');
@@ -133,14 +134,18 @@ const postwerk = {
       return speicher.setzen('vorlagen', v.id, v);
     }),
     /** Am Handy geänderte Vorlage wieder auf die mitgelieferte zurücksetzen. */
+    /** Handy: Bereiche der Übersicht (je Kachel) mit Zahl der Vorlagen und Designs, Größe, Stand des Ladens. */
+    bereiche: sicher(async () => stand.bereiche.map((b) => ({ ...b, geladen: stand.geladen.has('bereich:' + b.kachel) }))),
+    /** Handy: Vorlagen einer Kachel laden; danach liefert liste() sie mit. */
+    bereichLaden: sicher(async (kachel) => bereichLaden(kachel)),
     originalZuruecksetzen: sicher(async (id) => {
       await speicher.entfernen('vorlagen', id);
       return tief(stand.mitgeliefert.get(id) || null);
     }),
   },
   entwuerfe: {
-    liste: sicher(async () => medienSichern((await speicher.alle('entwuerfe')).map(entwurfKurz).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))))),
-    holen: sicher(async (id) => medienSichern((await speicher.holen('entwuerfe', id)) || null)),
+    liste: sicher(async () => (await speicher.alle('entwuerfe')).map(entwurfKurz).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))),
+    holen: sicher(async (id) => (await speicher.holen('entwuerfe', id)) || null),
     speichern: sicher(async (entwurf) => {
       const e = tief(entwurf);
       if (!e.id) e.id = neueId('ent');
@@ -159,13 +164,27 @@ const postwerk = {
   bibliothek: {
     /** Baukasten wie am Rechner (pw.bibliothek.baukasten), dazu „passend“. */
     baukasten: sicher(async () => stand.baukasten),
-    /** Symbole einer Farbvariante und Füllung laden (Nummer wie „07“, 'mit' | 'ohne'). */
-    symbole: sicher(async (nr, fuellung) => { await symbolPaket(`${nr}-${fuellung}`); return true; }),
+    /** Handy: Plakat-/Urkunden- und Flyer-Bausteine und leere Flyerformate in den Baukasten laden. */
+    druckLaden: sicher(async () => einmal('druck', async () => {
+      Object.assign(stand.baukasten, await json(new URL('druck.json', DATEN)));
+      return true;
+    })),
   },
   medien: {
-    /** Foto übernehmen (Blob oder ArrayBuffer). Rückgabe wie am Rechner: { name, medium }. */
-    ausDaten: sicher(async ({ daten, endung, name }) => {
-      const blob = daten instanceof Blob ? daten : new Blob([daten], { type: endung === 'png' ? 'image/png' : 'image/jpeg' });
+    /** SVG-Text einer Grafik der Bibliothek (Symbol einfärben, wie am Rechner). */
+    svg: sicher(async (name) => {
+      if (!/^[\w-]+\.svg$/.test(String(name))) throw new Error('Nur SVG-Dateien der Medienablage.');
+      const r = await fetch(new URL(name, MEDIEN));
+      if (!r.ok) throw new Error(`${name}: ${r.status}`);
+      return r.text();
+    }),
+    /**
+     * Foto oder eingefärbtes Symbol übernehmen (Blob, ArrayBuffer oder Bytes) – Aufruf wie am Rechner
+     * (preload.js): ausDaten(daten, endung, name) → { name, medium }.
+     */
+    ausDaten: sicher(async (daten, endung, name) => {
+      const typ = { png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp' }[endung] || 'image/jpeg';
+      const blob = daten instanceof Blob ? daten : new Blob([daten], { type: typ });
       return { name: name || '', medium: await fotoSpeichern(blob, endung || 'jpg') };
     }),
   },

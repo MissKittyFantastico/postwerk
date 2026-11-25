@@ -13,6 +13,7 @@
  */
 
 import { istGrafik } from '../../gemeinsam/ebenen.js';
+import { textVon, mitStufe, entfaellt } from '../../gemeinsam/felder.js';
 
 const ART_VERT = { center: 'center', middle: 'center', top: 'flex-start', start: 'flex-start', bottom: 'flex-end', end: 'flex-end' };
 
@@ -53,17 +54,21 @@ export function fotoFuer(l, inhalt, opt) {
   if (istGrafik(l)) return l.medium ? { medium: l.medium, fest: true } : null;
   const g = (inhalt && inhalt.fotos && inhalt.fotos[l.gruppe || l.id]) || null;
   if (g && g.medium) return { medium: g.medium, position: g.position, zoom: g.zoom || 1 };
+  // Vorgabe (Flyer: Vereinslogo) – gilt in Bühne und Ausdruck, solange kein eigenes Bild eingesetzt ist
+  if (l.vorgabe) return { medium: l.vorgabe, vorgabe: true };
   if (opt.beispielfotos && l.beispiel) return { medium: l.beispiel, beispiel: true };
   return null;
 }
 
-/** Text einer Ebene: Inhalt des Entwurfs vor Standardtext der Vorlage. */
+/** Text einer Ebene: Inhalt des Entwurfs, sonst Muster mit Feldern, sonst Standardtext der Vorlage (gemeinsam/felder.js). */
 export function textFuer(l, inhalt) {
-  const t = inhalt && inhalt.texte && inhalt.texte[l.id];
-  return t != null ? String(t) : String(l.text || '');
+  return textVon(l, inhalt);
 }
 
-function textEbene(l, inhalt) {
+function textEbene(roh, inhalt) {
+  const text = textFuer(roh, inhalt);
+  // Schriftstufen nach Zeichenzahl (Printmaterial, 24.11.2026)
+  const l = mitStufe(roh, text);
   const f = l.font || {};
   const lay = l.layout || {};
   const p = lay.padding || {};
@@ -81,7 +86,7 @@ function textEbene(l, inhalt) {
     drehCss(l);
   const t = document.createElement('div');
   t.className = 'pw-text';
-  t.textContent = textFuer(l, inhalt);
+  t.textContent = text;
   t.style.cssText = textStil(l, f.size);
   // Das Messskript des Designsets rundet Breiten auf ganze Pixel; die echte Zeilenbreite
   // lag bis zu 0,5 px darüber. Ausgleich, damit knapp passende Zeilen wie im Original umbrechen.
@@ -97,7 +102,8 @@ function textStil(l, groesse) {
   const lh = f.lineHeight === 'normal' || f.lineHeight == null ? 'normal' : f.lineHeight + 'px';
   return (
     `font-family:"${f.family || 'Nunito Sans'}",sans-serif;font-size:${groesse}px;font-weight:${f.weight || 400};` +
-    `font-style:${f.style || 'normal'};line-height:${lh};letter-spacing:${f.letterSpacing || 0}px;` +
+    // Nur echte Schnitte (Entscheidung 22.11.2026): fehlt ein Schnitt, nichts nachahmen
+    `font-style:${f.style || 'normal'};font-synthesis:none;line-height:${lh};letter-spacing:${f.letterSpacing || 0}px;` +
     `text-transform:${f.transform || 'none'};color:${cssFarbe(l.color)};text-align:${align};` +
     `white-space:${lay.nowrap ? 'pre' : 'pre-wrap'};overflow-wrap:normal;word-break:normal;` +
     // Die Original-Designs setzen umbrechende Texte mit text-wrap:pretty (1.419 Stellen,
@@ -108,11 +114,15 @@ function textStil(l, groesse) {
 
 function bildEbene(l, inhalt, opt, warten) {
   const k = l.clip || l.box;
+  // Ausschnitt mit eigener Rundung (clipRadius, Plakate 24.11.2026): Form und Rundung gelten dann dem Foto
+  // in seiner eigenen Box, die Rundung des Ausschnitts dem Ausschnitt (runde Maske der Patenurkunde).
+  const eigeneMaske = Boolean(l.clip && l.clipRadius);
   const w = document.createElement('div');
   w.style.cssText =
     boxCss(k) + deckCss(l) + 'overflow:hidden;' +
+    (eigeneMaske ? `border-radius:${l.clipRadius}px;` : '') +
     (l.borderRadius && !l.clip ? `border-radius:${l.borderRadius}px;` : '') +
-    (l.form === 'ellipse' ? 'border-radius:50%;' : '') +
+    (l.form === 'ellipse' && !eigeneMaske ? 'border-radius:50%;' : '') +
     drehCss(l, k);
 
   const foto = fotoFuer(l, inhalt, opt);
@@ -135,6 +145,8 @@ function bildEbene(l, inhalt, opt, warten) {
   img.src = opt.medienUrl(foto.medium);
   const skalen = [];
   if (l.skalierung && l.skalierung !== 1) skalen.push(`scale(${l.skalierung})`);
+  // Eingefärbtes Vorlagensymbol: die Zeichnung der ersetzten PNG war um so viel gedreht (Paket 1, 23.11.2026)
+  if (l.symbolDrehung) skalen.push(`rotate(${l.symbolDrehung}deg)`);
   const zoom = foto.zoom && foto.zoom !== 1 ? foto.zoom : 1;
   const pos = positionCss(foto.position || l.position);
   if (zoom !== 1) skalen.push(`scale(${zoom})`);
@@ -143,7 +155,8 @@ function bildEbene(l, inhalt, opt, warten) {
     `object-fit:${l.fit || 'cover'};object-position:${pos};` +
     (l.filter ? `filter:${l.filter};` : '') +
     (skalen.length ? `transform:${skalen.join(' ')};transform-origin:${zoom !== 1 ? pos : 'center'};` : '') +
-    (l.borderRadius && l.clip ? `border-radius:${l.borderRadius}px;` : '');
+    (l.borderRadius && l.clip ? `border-radius:${l.borderRadius}px;` : '') +
+    (eigeneMaske && l.form === 'ellipse' ? 'border-radius:50%;' : '');
   // Höchstens 10 s je Bild warten; ein nicht geladenes Bild meldet die Markenprüfung.
   warten.push(Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]));
   w.append(img);
@@ -168,7 +181,9 @@ function flaechenEbene(l) {
  * @param {HTMLElement} ziel
  * @param {object} vorlage
  * @param {object} inhalt
- * @param {object} opt  { medienUrl(name), platzhalter, beispielfotos, mindestschrift }
+ * @param {object} opt  { medienUrl(name), platzhalter, beispielfotos, mindestschrift, leereZeilen }
+ *   leereZeilen: Textstellen, die ohne Eingabe entfallen (gemeinsam/felder.js, Plakate 24.11.2026) –
+ *   'weg' (Ausdruck, Vorgabe), 'blass' (Studio) oder 'zeigen' (Ansicht der Vorlage, Bausteine)
  * @returns {{ wurzel: HTMLElement, elemente: Map<string, HTMLElement>, fertig: Promise<void> }}
  */
 export function aufbauen(ziel, vorlage, inhalt = {}, opt = {}) {
@@ -194,6 +209,8 @@ export function aufbauen(ziel, vorlage, inhalt = {}, opt = {}) {
   const warten = [];
   for (const roh of vorlage.layers || []) {
     if (roh.versteckt) continue;
+    const leer = roh.type === 'text' && opt.leereZeilen !== 'zeigen' && entfaellt(roh, inhalt);
+    if (leer && opt.leereZeilen !== 'blass') continue;
     const l = versatz.x || versatz.y ? verschieben(roh, versatz) : roh;
     let e;
     if (l.type === 'text') e = textEbene(l, inhalt);
@@ -201,6 +218,10 @@ export function aufbauen(ziel, vorlage, inhalt = {}, opt = {}) {
     else if (l.type === 'shape') e = flaechenEbene(l);
     else continue;
     e.dataset.ebene = roh.id;
+    if (leer) {
+      e.dataset.entfaellt = '1';
+      e.style.opacity = String((parseFloat(e.style.opacity) || 1) * 0.35);
+    }
     elemente.set(roh.id, e);
     traeger.append(e);
   }
