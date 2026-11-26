@@ -57,6 +57,20 @@ function zeigen(bereich) {
   else if (bereich === 'entwuerfe') entwuerfeZeichnen();
   else if (bereich === 'info') infoZeichnen();
   else if (bereich === 'studio') studioZeichnen();
+  neuLadenWennRuhig();
+}
+
+/**
+ * Neue Fassung (Entscheidung der Nutzerin 26.11.2026): Der neue Service Worker übernimmt sofort; die Seite lädt
+ * sich dann neu, sobald nichts in Arbeit ist – in Vorlagen, Print oder Entwürfen ohne offenen Dialog. Im Studio und
+ * unter Info (Selbsttest, Laden für unterwegs) wartet sie, bis dorthin gewechselt wird. Der Entwurf wird vorher gesichert.
+ */
+let neueFassung = false;
+async function neuLadenWennRuhig() {
+  if (!neueFassung || !['vorlagen', 'print', 'entwuerfe'].includes(ansicht.bereich) || $('#schleier').classList.contains('offen')) return;
+  neueFassung = false;
+  await E.jetztSpeichern();
+  location.reload();
 }
 
 /* ------------------------------------------------------------------ */
@@ -472,8 +486,19 @@ async function los() {
     window.addEventListener('pagehide', () => { E.jetztSpeichern(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') E.jetztSpeichern(); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    // Offline: Dateien im Browser ablegen (nur über https oder localhost möglich)
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Offline: Dateien im Browser ablegen (nur über https oder localhost möglich). Neue Fassung: siehe neuLadenWennRuhig
+    if ('serviceWorker' in navigator) {
+      let fassung = navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        const vorher = fassung;
+        fassung = navigator.serviceWorker.controller;
+        if (vorher) { neueFassung = true; neuLadenWennRuhig(); } // erster Besuch: nichts neu zu laden
+      });
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        // Zurück aus dem Hintergrund (App vom Home-Bildschirm startet dann nicht neu): nach neuer Fassung sehen
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    }
     zeigen('vorlagen');
     $('#laden').hidden = true;
     window.postwerkBereit = true;
