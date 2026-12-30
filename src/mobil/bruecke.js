@@ -10,13 +10,14 @@
  *   daten/bereiche/….json    Vorlagen einer Kachel – erst, wenn die Kachel oder ein Entwurf daraus öffnet
  *   daten/druck.json         Plakat-/Urkunden- und Flyer-Bausteine, leere Flyerformate – erst für Druckvorlagen
  *   daten/medien/…           Grafiken einzeln; der Browser lädt nur, was gezeigt wird
- *   IndexedDB                Entwürfe, am Handy geänderte Vorlagen, eigene Fotos, Einstellungen (speicher.js)
+ *   IndexedDB                Entwürfe, am Handy geänderte Vorlagen, eigene Fotos, Einstellungen, Redaktionsplan (speicher.js)
  * Einmal Geladenes legt der Service Worker ab (sw.js); danach geht es ohne Internet.
  *
  * Muss vor kern.js geladen werden (kern.js liest window.postwerk beim Laden): erst
  * `await bruecke.bereit()`, dann die Oberfläche importieren.
  */
 import * as speicher from './speicher.js';
+import { planaufrufe } from './plandateien.js';
 import { markensetAufbauen } from '../gemeinsam/markenset.js';
 
 const DATEN = new URL('daten/', document.baseURI);
@@ -196,5 +197,6 @@ const postwerk = {
       return neu;
     }),
   },
+  plan: Object.fromEntries(Object.entries(planaufrufe).map(([name, fn]) => [name, sicher(fn)])),
   ereignisse: { beiMenue: () => {}, beiFortschritt: () => {} },
 };

@@ -15,8 +15,8 @@
   /* Farben wie am Rechner (src/renderer/css/app.css), für Finger bemessen */
   :root {
     --ink: #101216; --panel: #171B21; --panel-2: #1E232B; --panel-3: #272D37;
-    --line: #2F3641; --line-hell: #3E4653; --stage: #7C8189;
-    --text: #E9EBEF; --dim: #99A1AE; --mute: #6B7382;
+    --line: #2F3641; --line-hell: #3E4653; --feldrand: #737C8B; --stage: #7C8189;
+    --text: #E9EBEF; --dim: #99A1AE; --mute: #8C94A3;
     --akzent: #3A5BFF; --akzent-hell: #7C93FF; --signal: #FFC94A; --ok: #3DD68C; --gefahr: #FF6B6B;
     --r: 10px;
     --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
@@ -31,7 +31,7 @@
   main { min-height: 0; }
   button, input, textarea, select { font: inherit; color: inherit; }
   /* Auswahlfelder in eigener Darstellung (Safari zeigt sonst hell mit blasser Schrift) */
-  select { -webkit-appearance: none; appearance: none; color: var(--text); background: var(--panel-2) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%2399A1AE%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 34px !important; border: 1px solid var(--line-hell); border-radius: var(--r); min-height: 44px; }
+  select { -webkit-appearance: none; appearance: none; color: var(--text); background: var(--panel-2) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%2399A1AE%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 34px !important; border: 1px solid var(--feldrand); border-radius: var(--r); min-height: 44px; }
   select option, select optgroup { background: var(--panel); color: var(--text); }
   [hidden] { display: none !important; }
 
@@ -100,7 +100,7 @@
   .feld { display: block; margin: 0 0 14px; }
   .feld .name { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
   .feld textarea, .feld input[type=text] { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--r);
-    border: 1px solid var(--line-hell); background: var(--panel); resize: vertical; font-size: 16px; }
+    border: 1px solid var(--feldrand); background: var(--panel); resize: vertical; font-size: 16px; }
   .feld .warn { color: var(--signal); font-size: 12px; margin-top: 4px; }
   .fotofeld { display: flex; gap: 12px; align-items: center; padding: 10px; background: var(--panel); border: 1px solid var(--line);
     border-radius: var(--r); margin-bottom: 10px; }
@@ -117,7 +117,7 @@
   .baukasten-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   .baukasten-filter > input, .baukasten-filter > small { grid-column: 1 / -1; }
   .baukasten-filter select, .baukasten-filter input { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: var(--r);
-    border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; }
+    border: 1px solid var(--feldrand); background-color: var(--panel); font-size: 16px; }
   .baukasten-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
   .baukasten-raster.druckbausteine { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .baukasten-raster.bausteine { grid-template-columns: 1fr; } /* Bausteine: Vorschau bis 240 px breit */
@@ -156,9 +156,9 @@
   details.eigenschaften-abschnitt > summary { min-height: 32px; cursor: pointer; }
   .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .feld select, .feld input[type=number], .feld input[type=color] { width: 100%; min-height: 44px; padding: 0 10px; border-radius: var(--r);
-    border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; }
-  .farbwahl input[type=color] { width: 52px; min-height: 44px; padding: 2px; flex: none; border-radius: var(--r); border: 1px solid var(--line-hell); background: var(--panel); }
-  .farbwahl input[type=text] { min-height: 44px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-hell); background: var(--panel); font-size: 16px; min-width: 0; }
+    border: 1px solid var(--feldrand); background-color: var(--panel); font-size: 16px; }
+  .farbwahl input[type=color] { width: 52px; min-height: 44px; padding: 2px; flex: none; border-radius: var(--r); border: 1px solid var(--feldrand); background: var(--panel); }
+  .farbwahl input[type=text] { min-height: 44px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--feldrand); background: var(--panel); font-size: 16px; min-width: 0; }
   .reihe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .knopfreihe { margin: 6px 0; }
   .schalter { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
@@ -209,6 +209,66 @@
   .filterchip { display: inline-flex; align-items: center; gap: 4px; padding: 0 0 0 10px; border-radius: 16px; background: var(--panel-3); }
   .filterchip-weg { min-width: 36px; min-height: 32px; border: 0; background: none; }
 
+  /* Plan (planansicht.js) und die Listen und Dialoge des Rechners (notizlisten.js, planeintrag.js, planaustausch.js) */
+  /* Reiter und Filter bleiben beim Rollen stehen */
+  .planleiste { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 0; padding: 12px 12px 0; background: var(--ink); }
+  .planleiste .reiter { margin-top: 0; }
+  .planwerkzeuge { display: flex; gap: 8px; margin-bottom: 10px; }
+  .planwerkzeuge select { flex: 1; min-width: 0; padding-left: 12px; }
+  .chips.umbruch { flex-wrap: wrap; }
+  .planeintrag { display: grid; grid-template-columns: 46px 1fr; gap: 10px; width: 100%; margin-bottom: 8px; padding: 10px; text-align: left;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+  .planeintrag.anlass { border-left: 3px solid #B88CFF; padding-left: 8px; }
+  .planeintrag .tag { padding-right: 8px; border-right: 1px solid var(--line); color: var(--dim); font-size: 12px; text-align: center; }
+  .planeintrag .tag b { display: block; color: var(--text); font-size: 20px; line-height: 1.1; }
+  .planeintrag .inhalt { min-width: 0; overflow-wrap: anywhere; }
+  .planeintrag .inhalt b { display: block; font-size: 15px; line-height: 1.3; }
+  .planeintrag .neben, .notizkarte .neben { display: block; margin-top: 3px; color: var(--dim); font-size: 13px; }
+  .planeintrag .hinweistext { display: block; margin-top: 3px; color: var(--signal); font-size: 13px; }
+  .planstatus { display: inline-flex; align-items: center; gap: 6px; }
+  .planstatus::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+  .planstatus[data-status="In Arbeit"]::before { background: var(--signal); }
+  .planstatus[data-status="Freigegeben"]::before { background: var(--akzent-hell); }
+  .planstatus[data-status="Geplant"]::before { background: var(--akzent); }
+  .planstatus[data-status="Veröffentlicht"]::before { background: var(--ok); }
+  .planstatus[data-status="Entfällt"] { text-decoration: line-through; }
+  .planlisten[data-teil="tiere"] .notizkarte:not([data-karte="tiere"]),
+  .planlisten[data-teil="ideen"] .notizkarte:not([data-karte="ideen"]),
+  .planlisten[data-teil="notiz"] .notizkarte:not([data-karte="notiz"]) { display: none; }
+  .notizkarte > header { position: static; padding: 0 2px 8px; min-height: 0; background: none; border: 0; }
+  .notizkarte > header h2 { flex: 1; margin: 0; font-size: 16px; }
+  .notizkarte small { color: var(--dim); font-size: 13px; }
+  .notizkarte ul, .planliste { margin: 0; padding: 0; list-style: none; }
+  .notizkarte li, .planliste li { margin-bottom: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow-wrap: anywhere; }
+  .planinhalt { width: 100%; min-height: 24px; padding: 0; border: 0; background: none; font-weight: 650; text-align: left; }
+  .notizkarte .nie, .notizkarte .aktuell { color: var(--signal); }
+  .notizkarte .aktuell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+  .notizkarte .reihe { margin-top: 8px; }
+  .notizkarte .leerzeile { color: var(--dim); }
+  .notizkarte textarea { width: 100%; min-height: 45vh; padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--feldrand); background: var(--panel); font-size: 16px; resize: vertical; }
+  .notizkarte .fuss { display: grid; gap: 8px; margin-top: 4px; }
+  .feld input[type=date], .feld input[type=time] { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--feldrand);
+    background: var(--panel); font-size: 16px; color-scheme: dark; -webkit-appearance: none; appearance: none; }
+  .zeile > * { min-width: 0; }
+  .feldgruppe { margin-bottom: 14px; }
+  .feldgruppe > .name { display: block; margin-bottom: 4px; color: var(--dim); font-size: 13px; }
+  .vorlagenliste { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vorlagenliste select { width: 100%; padding-left: 12px; }
+  .weitere-angaben > summary { min-height: 44px; display: flex; align-items: center; color: var(--akzent-hell); cursor: pointer; }
+  .weitere-angaben > summary::-webkit-details-marker { display: none; }
+  .weitere-angaben > summary::after { content: "▾"; margin-left: 8px; color: var(--dim); }
+  .dialogtext { margin: 0 0 12px; font-size: 14px; }
+  .dialogtext.wichtig, .planhinweis { color: var(--signal); font-size: 14px; }
+  .dialogtext.kasten { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--r); background: var(--panel-2); color: var(--dim); }
+  .planhinweis { margin: 0 0 12px; }
+  .planhinweis:empty { display: none; }
+  #dialog .einspielen h3 { margin: 14px 0 6px; font-size: 14px; }
+  .einspielen li small { display: block; margin-top: 2px; color: var(--dim); font-size: 13px; }
+  .vergleich { display: grid; gap: 6px; margin-top: 6px; }
+  .vergleich > div { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .vergleich > .gilt { border-color: var(--ok); }
+  .vergleich b { display: block; }
+
   /* Meldungen und Dialog (kern.js) */
   #meldungen { position: fixed; left: 12px; right: 12px; top: calc(60px + var(--oben)); z-index: 20; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .meldung { background: var(--panel-3); border: 1px solid var(--line-hell); border-radius: var(--r); padding: 10px 14px; transition: opacity .2s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
@@ -216,7 +276,7 @@
   .meldung.gut { border-color: var(--ok); } .meldung.schlecht { border-color: var(--gefahr); } .meldung.warn { border-color: var(--signal); }
   #schleier { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: none; align-items: flex-end; }
   #schleier.offen { display: flex; }
-  #dialog { width: 100%; max-height: 85vh; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0;
+  #dialog { width: 100%; max-width: 100%; max-height: 85vh; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0;
     padding: 18px 16px calc(16px + var(--unten)); border-top: 1px solid var(--line-hell); }
   #dialog h3 { margin: 0 0 4px; font-size: 18px; } #dialog-unter { color: var(--dim); margin: 0 0 10px; font-size: 14px; }
   #dialog-fuss { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 16px; }
@@ -232,6 +292,7 @@
   <button class="symbolknopf" id="zurueck" aria-label="Zurück" hidden>‹</button>
   <h1 id="titel">Postwerk</h1>
   <span id="speicherstatus" role="status"></span>
+  <button class="symbolknopf" id="austausch" aria-label="Austausch" hidden>⇅</button>
   <button class="symbolknopf" id="widerrufen" aria-label="Rückgängig" hidden>↶</button>
   <button class="symbolknopf" id="wiederholen" aria-label="Wiederholen" hidden>↷</button>
 </header>
@@ -239,6 +300,7 @@
 <nav class="unten" id="navigation">
   <button data-ziel="vorlagen" aria-current="true">Vorlagen</button>
   <button data-ziel="print">Print</button>
+  <button data-ziel="plan">Plan</button>
   <button data-ziel="entwuerfe">Entwürfe</button>
   <button data-ziel="info">Info</button>
 </nav>

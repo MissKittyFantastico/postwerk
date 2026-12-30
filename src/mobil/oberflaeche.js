@@ -1,6 +1,6 @@
 /**
- * Oberfläche der Handy-Fassung: Vorlagen (Social Media) und Printmaterial nach Anlässen, Entwürfe, Info – und die
- * Werkstatt (werkstatt.js). Derselbe Umfang wie am Rechner, für Finger (Entscheidung der Nutzerin 22.11.2026).
+ * Oberfläche der Handy-Fassung: Vorlagen (Social Media) und Printmaterial nach Anlässen, Plan (planansicht.js), Entwürfe,
+ * Info – und die Werkstatt (werkstatt.js). Derselbe Umfang wie am Rechner, für Finger (Entscheidung der Nutzerin 22.11.2026).
  *
  * Laden (Entscheidung 25.11.2026 „Grundstock sofort, Rest bei Bedarf“): Die Übersicht kommt aus dem Grundstock
  * (je Kachel eine Vorschau); die Vorlagen einer Kachel lädt erst das Antippen – danach bleiben sie ohne Internet
@@ -16,6 +16,8 @@ import { bildErzeugen } from './bildausgabe.js';
 import { werkstattEinrichten, werkstattOeffnen, studioZeichnen } from './werkstatt.js';
 import { WEITERE, einordnen, themenDerSparte } from '../gemeinsam/anlaesse.js';
 import { FORMATE, SPARTEN, formatSchluessel, sparteVon, stellvertreter, satzSchluessel, fotostileOrdnen } from '../gemeinsam/formate.js';
+import { zieleFuer, varianteGemeint } from '../gemeinsam/vorlagenverweise.js';
+import { datumKurz } from '../gemeinsam/plantexte.js';
 import { vergleichen, bewerten } from './vergleich.js';
 
 let K; let E; let S; let D; let M; // kern, entwurf, satz, darstellung, alle Module
@@ -24,19 +26,24 @@ const $ = (s, w = document) => w.querySelector(s);
 const setzen = (ziel, ...kinder) => ziel.replaceChildren(...kinder.flat().filter((k) => k != null && k !== false));
 const pw = () => window.postwerk;
 
-/** Ansicht: Bereich (vorlagen = Social Media, print = Printmaterial), geöffnete Kachel, Filter wie am Rechner. */
-const ansicht = { bereich: 'vorlagen', kachel: null, variante: '', formate: new Set(), stile: new Set(), rueck: 'vorlagen' };
+/**
+ * Ansicht: Bereich (vorlagen = Social Media, print = Printmaterial), geöffnete Kachel, Filter wie am Rechner.
+ * planId: Planeintrag, für den gerade eine Vorlage gesucht wird ('' = keiner); gezeigt wird nur, was zu ihm passt.
+ */
+const ansicht = { bereich: 'vorlagen', kachel: null, planId: '', variante: '', formate: new Set(), stile: new Set(), rueck: 'vorlagen' };
 const entwurfsFilter = { suche: '', sparten: new Set() };
 
 /* ------------------------------------------------------------------ */
 /* Kopf, Navigation                                                     */
 /* ------------------------------------------------------------------ */
 
-function kopf({ titel, unter = '', zurueck = null, verlauf = false }) {
+function kopf({ titel, unter = '', zurueck = null, verlauf = false, austausch = null }) {
   setzen($('#titel'), K.el('span', { text: titel }), unter ? K.el('small', { text: unter }) : null);
   const z = $('#zurueck');
   z.hidden = !zurueck;
   z.onclick = zurueck;
+  $('#austausch').hidden = !austausch;
+  $('#austausch').onclick = austausch;
   $('#widerrufen').hidden = !verlauf;
   $('#wiederholen').hidden = !verlauf;
   if (!verlauf) K.speicherstatus('', '');
@@ -54,6 +61,7 @@ function zeigen(bereich) {
   $('#navigation').hidden = bereich === 'studio';
   $('#ansicht').scrollTop = 0;
   if (bereich === 'vorlagen' || bereich === 'print') vorlagenZeichnen();
+  else if (bereich === 'plan') M.planansicht.planansichtOeffnen();
   else if (bereich === 'entwuerfe') entwuerfeZeichnen();
   else if (bereich === 'info') infoZeichnen();
   else if (bereich === 'studio') studioZeichnen();
@@ -62,16 +70,20 @@ function zeigen(bereich) {
 
 /**
  * Neue Fassung (Entscheidung der Nutzerin 26.11.2026): Der neue Service Worker übernimmt sofort; die Seite lädt
- * sich dann neu, sobald nichts in Arbeit ist – in Vorlagen, Print oder Entwürfen ohne offenen Dialog. Im Studio und
- * unter Info (Selbsttest, Laden für unterwegs) wartet sie, bis dorthin gewechselt wird. Der Entwurf wird vorher gesichert.
+ * sich dann neu, sobald nichts in Arbeit ist – in Vorlagen, Print, Plan oder Entwürfen ohne offenen Dialog und ohne
+ * Eingabe. Im Studio und unter Info (Selbsttest, Laden für unterwegs) wartet sie, bis dorthin gewechselt wird. Entwurf
+ * und Plan werden vorher gesichert.
  */
 let neueFassung = false;
 async function neuLadenWennRuhig() {
-  if (!neueFassung || !['vorlagen', 'print', 'entwuerfe'].includes(ansicht.bereich) || $('#schleier').classList.contains('offen')) return;
+  if (!neueFassung || !['vorlagen', 'print', 'plan', 'entwuerfe'].includes(ansicht.bereich) || $('#schleier').classList.contains('offen') || document.activeElement.matches('input, textarea')) return;
   neueFassung = false;
-  await E.jetztSpeichern();
+  await sichern();
   location.reload();
 }
+
+/** Entwurf und Plan sofort sichern (Eingaben sichert Postwerk sonst leicht verzögert). */
+const sichern = () => Promise.all([E.jetztSpeichern(), M.plan.allesSichern()]);
 
 /* ------------------------------------------------------------------ */
 /* Miniaturen (live gesetzt, erst wenn sichtbar)                       */
@@ -153,9 +165,17 @@ async function vorlagenZeichnen() {
   const druck = sparte() === 'print';
   if (!ansicht.kachel) {
     const kacheln = await kachelnDerSparte();
+    const ziele = planziele();
+    if (ziele.length) for (const k of [...kacheln.keys()]) if (!ziele.some((z) => z.kachel === k)) kacheln.delete(k);
     const zahl = [...kacheln.values()].reduce((s, k) => s + k.designs + (k.eigene || 0), 0);
     kopf({ titel: druck ? 'Printmaterial' : 'Vorlagen', unter: `${zahl} Designs` });
     const bloecke = [];
+    const schild = planschild(vorlagenZeichnen);
+    if (schild) {
+      const aktiv = K.el('div', { class: 'aktivefilter' });
+      M.filterchips.aktiveFilterZeichnen(aktiv, [schild], schild.entfernen);
+      bloecke.push(aktiv);
+    }
     if (druck) bloecke.push(K.el('div', { class: 'zeilen', style: 'margin-bottom:4px' }, [K.el('button', { class: 'knopf haupt', text: 'Neue Druckvorlage', onclick: neueDruckvorlage })]));
     for (const t of [...themenDerSparte(sparte()).map((x) => [x.name, x.kacheln.map((k) => k.name)]), [WEITERE, [...kacheln.values()].filter((k) => k.thema === WEITERE).map((k) => k.kachel)]]) {
       const [thema, namen] = t;
@@ -171,7 +191,8 @@ async function vorlagenZeichnen() {
     setzen(main, ...bloecke);
     return;
   }
-  const designs = designsDerKachel(ansicht.kachel);
+  const ziele = planziele().filter((z) => z.kachel === ansicht.kachel);
+  const designs = designsDerKachel(ansicht.kachel).filter((d) => !ziele.length || ziele.some((z) => varianteGemeint(z, d.variante)));
   const varianten = [...new Set(designs.map((d) => d.variante).filter(Boolean))].sort();
   // Filter wie am Rechner (filterchips.js): jeder wirksame Filter als Schild, „Alle Filter zurücksetzen“
   const passt = (d, ohne) => (ohne === 'variante' || !ansicht.variante || d.variante === ansicht.variante)
@@ -183,11 +204,12 @@ async function vorlagenZeichnen() {
   const stile = fotostileOrdnen([...new Set(designs.flatMap((d) => d.stile))]);
   const aktiv = K.el('div', { class: 'aktivefilter' });
   const filter = [
+    planschild(neu),
     ansicht.variante ? { art: 'Variante', wert: ansicht.variante, entfernen: () => { ansicht.variante = ''; neu(); } } : null,
     ...[...ansicht.formate].map((f) => ({ art: 'Format', wert: kurz(f), entfernen: () => { ansicht.formate.delete(f); neu(); } })),
     ...[...ansicht.stile].map((s) => ({ art: 'Fotostil', wert: s, entfernen: () => { ansicht.stile.delete(s); neu(); } })),
   ].filter(Boolean);
-  M.filterchips.aktiveFilterZeichnen(aktiv, filter, () => { ansicht.variante = ''; ansicht.formate.clear(); ansicht.stile.clear(); neu(); });
+  M.filterchips.aktiveFilterZeichnen(aktiv, filter, () => { ansicht.planId = ''; ansicht.variante = ''; ansicht.formate.clear(); ansicht.stile.clear(); neu(); });
   kopf({ titel: ansicht.kachel, unter: `${gezeigt.length} von ${designs.length} Designs`, zurueck: () => { ansicht.kachel = null; vorlagenZeichnen(); } });
   setzen(main,
     varianten.length > 1 ? K.el('div', { class: 'chips', role: 'group', 'aria-label': 'Variante' }, [['', 'Alle'], ...varianten.map((v) => [v, v])].map(([wert, text]) =>
@@ -312,7 +334,33 @@ async function entwurfOeffnen(id) {
 }
 
 function neuerEntwurf(vorlage) {
-  studioStarten(E.ausVorlage(vorlage));
+  const e = E.ausVorlage(vorlage);
+  if (ansicht.planId) e.planEintrag = ansicht.planId;
+  studioStarten(e);
+}
+
+/* ------------------------------------------------------------------ */
+/* Vorlagen zu einem Planeintrag                                       */
+/* ------------------------------------------------------------------ */
+
+const planeintrag = () => (ansicht.planId ? M.plan.eintragMit(ansicht.planId) : null);
+/** Kacheln und Varianten zum Planeintrag; leer = keine Einschränkung. */
+const planziele = () => (planeintrag() ? zieleFuer(planeintrag()) : []);
+
+/** Planeintrag gestalten: seinen Entwurf öffnen, sonst die passenden Vorlagen zeigen (eine Kachel gleich geöffnet). */
+async function planGestalten(eintrag) {
+  if (eintrag.entwurfId && K.pruefe(await pw().entwuerfe.holen(eintrag.entwurfId))) { await entwurfOeffnen(eintrag.entwurfId); return; }
+  ansicht.planId = eintrag.id;
+  ansicht.kachel = null;
+  const kacheln = new Set(planziele().map((z) => z.kachel));
+  zeigen('vorlagen');
+  if (kacheln.size === 1) await kachelOeffnen([...kacheln][0]);
+}
+
+/** Schild mit dem Planeintrag über den Vorlagen; „×“ zeigt wieder alle. */
+function planschild(neu) {
+  const e = planeintrag();
+  return e ? { art: 'Redaktionsplan', wert: `${datumKurz(e.datum)} · ${e.inhalt}`, entfernen: () => { ansicht.planId = ''; neu(); } } : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -378,7 +426,7 @@ async function infoZeichnen() {
   const knopf = K.el('button', { class: 'knopf', text: 'Für unterwegs alles laden', disabled: !v || !v.fehlt.length, onclick: (ev) => allesLaden(ev.currentTarget, stand) });
   setzen($('#ansicht'),
     K.el('h2', { class: 'mikro', text: 'Postwerk für das Handy' }),
-    K.el('p', { class: 'hinweis', text: 'Vorlagen und Printmaterial des Vereins ausfüllen, gestalten, Fotos einsetzen und das Ergebnis sichern, teilen oder als Druck-PDF speichern. Entwürfe und Fotos bleiben nur auf diesem Handy – nichts wird hochgeladen.' }),
+    K.el('p', { class: 'hinweis', text: 'Vorlagen und Printmaterial des Vereins ausfüllen, gestalten, Fotos einsetzen und das Ergebnis sichern, teilen oder als Druck-PDF speichern. Entwürfe und Fotos bleiben nur auf diesem Handy – nichts wird hochgeladen. Den Redaktionsplan geben Sie nur weiter, wenn Sie „Plan teilen …“ antippen.' }),
     K.el('h2', { class: 'mikro', text: 'Als App auf den Home-Bildschirm' }),
     K.el('p', { class: 'hinweis', text: 'iPhone: in Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“. Danach startet Postwerk wie eine App.' }),
     K.el('h2', { class: 'mikro', text: 'Ohne Internet' }),
@@ -464,13 +512,17 @@ async function los() {
     const m = await starten();
     K = m.kern; E = m.entwurf; S = m.satz; D = m.darstellung;
     // Module, die window.postwerk beim Laden lesen: erst nach der Brücke
-    const [anordnen, baukasten, bearbeitung, eigenschaften, fassungsfrage, seitenleiste, inhaltsfelder, druckvorlage, filterchips] = await Promise.all([
+    const [anordnen, baukasten, bearbeitung, eigenschaften, fassungsfrage, seitenleiste, inhaltsfelder, druckvorlage, filterchips, plan, planeintrag, planansicht] = await Promise.all([
       import('../renderer/js/anordnen.js'), import('../renderer/js/baukasten.js'), import('../renderer/js/bearbeitung.js'),
       import('../renderer/js/eigenschaften.js'), import('../renderer/js/fassungsfrage.js'), import('../renderer/js/seitenleiste.js'),
       import('../renderer/js/inhaltsfelder.js'), import('../renderer/js/druckvorlage.js'), import('../renderer/js/filterchips.js'),
+      import('../renderer/js/plan.js'), import('../renderer/js/planeintrag.js'), import('./planansicht.js'),
     ]);
-    M = { ...m, anordnen, baukasten, bearbeitung, eigenschaften, fassungsfrage, seitenleiste, inhaltsfelder, druckvorlage, filterchips };
+    M = { ...m, anordnen, baukasten, bearbeitung, eigenschaften, fassungsfrage, seitenleiste, inhaltsfelder, druckvorlage, filterchips, plan, planeintrag, planansicht };
     werkstattEinrichten(M, { kopf });
+    planansicht.planansichtEinrichten(kopf);
+    planeintrag.planAktionenMerken({ gestalten: planGestalten });
+    E.beiNeuemEntwurf((e) => { if (e.planEintrag) plan.entwurfVerknuepfen(e.planEintrag, e.id); });
     await schriftenEinrichten();
     E.beiVerlaufGeaendert(({ wiederhergestellt }) => {
       verlaufKnoepfe();
@@ -478,13 +530,13 @@ async function los() {
     });
     $('#widerrufen').onclick = () => E.widerrufen();
     $('#wiederholen').onclick = () => E.wiederholen();
-    for (const b of document.querySelectorAll('#navigation button')) b.onclick = () => { if (b.dataset.ziel === 'vorlagen' || b.dataset.ziel === 'print') ansicht.kachel = null; zeigen(b.dataset.ziel); };
+    for (const b of document.querySelectorAll('#navigation button')) b.onclick = () => { if (b.dataset.ziel === 'vorlagen' || b.dataset.ziel === 'print') { ansicht.kachel = null; ansicht.planId = ''; } zeigen(b.dataset.ziel); };
     window.addEventListener('popstate', async () => {
       if (ansicht.bereich !== 'studio') return;
       if (!(await studioVerlassen())) history.pushState({ studio: true }, '');
     });
-    window.addEventListener('pagehide', () => { E.jetztSpeichern(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') E.jetztSpeichern(); });
+    window.addEventListener('pagehide', sichern);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sichern(); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     // Offline: Dateien im Browser ablegen (nur über https oder localhost möglich). Neue Fassung: siehe neuLadenWennRuhig
     if ('serviceWorker' in navigator) {

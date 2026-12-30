@@ -25,6 +25,9 @@ const weitereTeile = (anlass) => String(anlass || '').split(' · ').slice(1).map
  * variante(m, teile, mt) bekommt das Ergebnis von muster.exec, die weiteren Teile des Anlasses und –
  * bei Regeln mit „teil“ (Muster für den ersten weiteren Teil) – dessen Treffer.
  */
+/** Jahresende: „Jahresrückblick 2026 (Mint, Karussell)“ bzw. „Jahresrückblick 2026 · Story“. */
+const karussellOderStories = (m) => (m[1] ? 'Karussell' : 'Stories');
+
 const THEMEN = [
   {
     name: 'Vermittlung',
@@ -52,6 +55,7 @@ const THEMEN = [
       { name: 'Notfälle Erinnerungs-Stories', muster: /^Notfälle Erinnerungs-Stories$/ },
       { name: 'Spendenziel', muster: /^Spendenziel$/ },
       { name: 'Wunschliste Sachspenden', muster: /^Wunschliste Sachspenden$/ },
+      { name: 'Collab feed a dog', muster: /^Collab feed a dog(?::|$)/ },
     ],
   },
   {
@@ -61,6 +65,8 @@ const THEMEN = [
       { name: 'Patenschaft', muster: /^Patenschaft$/ },
       { name: 'Mitglied werden', muster: /^Mitglied werden$/ },
       { name: 'Ehrenamt gesucht', muster: /^Ehrenamt gesucht$/ },
+      { name: 'Stimme eines Mitglieds', muster: /^Stimme eines Mitglieds V(\d) \((\w+)/, variante: (m) => `V${m[1]} · ${m[2]}` },
+      { name: 'Danke an neue Mitglieder', muster: /^Danke an neue Mitglieder V(\d) \((\w+)/, variante: (m) => `V${m[1]} · ${m[2]}` },
     ],
   },
   {
@@ -71,6 +77,7 @@ const THEMEN = [
       { name: 'Info', muster: /^Info$/ },
       { name: 'Ankündigung Neuer Look', muster: /^Ankündigung Neuer Look( Story)?$/, variante: (m) => (m[1] ? 'Story' : 'Feed') },
       { name: 'Welttierschutztag', muster: /^Welttierschutztag$/ },
+      { name: 'Das Team', muster: /^(Wer macht was\?|Das sind wir!|Team auf einen Blick) V\d \(/, variante: (m) => m[1] },
     ],
   },
   {
@@ -91,6 +98,7 @@ const THEMEN = [
       { name: 'Reisetagebuch', muster: /^Spanien$/, teil: /^Reisetagebuch \((\w+)\)$/, variante: (m, t, mt) => mt[1] },
       { name: 'Einsatzbericht', muster: /^Spanien$/, teil: /^Einsatzbericht \((\w+)\)$/, variante: (m, t, mt) => mt[1] },
       { name: 'Postkarte mit Polaroids', muster: /^Spanien$/, teil: /^Postkarte mit Polaroids \((\w+)\)$/, variante: (m, t, mt) => mt[1] },
+      { name: 'Spanien Ende Oktober 2026', muster: /^Spanien Ende Oktober 2026(?: \(|$)/ },
     ],
   },
   {
@@ -99,6 +107,7 @@ const THEMEN = [
       { name: 'Jahreskreis', muster: /^Jahreskreis$/, variante: (m, t) => t[0] || '' },
       { name: 'Weihnachten', muster: /^Weihnachten$/, variante: (m, t) => t[0] || '' },
       { name: 'Weihnachtszeit-Karussells', muster: /^Weihnachtszeit$/, variante: (m, t) => t.slice(0, 2).join(' · ') },
+      { name: 'Tag des Ehrenamts', muster: /^Tag des Ehrenamts V(\d) \((\w+)/, variante: (m) => `V${m[1]} · ${m[2]}` },
     ],
   },
   {
@@ -108,8 +117,33 @@ const THEMEN = [
       { name: 'Kastration ist Tierschutz', muster: /^Kastration ist Tierschutz$/ },
     ],
   },
+  {
+    // Lieferungen vom 13. und 17.12.2026, Einordnung freigegeben am 18.12.2026
+    name: 'Jahresende & Spendenkampagne',
+    kacheln: [
+      {
+        name: 'Wunschzettel der Fellnasen', muster: /^Wunschzettel der Fellnasen \((\w+)/, variante: (m) => m[1],
+        auch: [{ muster: /^Wunschzettel$/, variante: () => 'Story' }, { muster: /^Wünsche 1–4$/, variante: () => 'Wünsche 1–4' }],
+      },
+      {
+        name: 'Noch 3 Tage bis Heiligabend', muster: /^Noch 3 Tage bis Heiligabend \(/, variante: () => 'Karussell',
+        auch: [{ muster: /^Countdown, Danke, Spendenstand, Heiligabend$/, variante: () => 'Endspurt-Stories' }],
+      },
+      { name: 'Jahresrückblick 2026', muster: /^Jahresrückblick 2026(?: (\()|$)/, variante: karussellOderStories },
+      { name: 'Zwischen den Jahren', muster: /^Zwischen den Jahren(?: (\()|$)/, variante: karussellOderStories },
+      { name: 'Hallo 2027', muster: /^Hallo 2027(?: (\()|$)/, variante: karussellOderStories },
+      { name: 'Winterhilfe', muster: /^Winterhilfe(?: (\()|$)/, variante: karussellOderStories },
+    ],
+  },
+  {
+    name: 'Stories & Reels',
+    kacheln: [
+      { name: 'Reel-Cover, Hook und Endkarten', muster: /^Reel-Cover, Hook und Endkarten$/, variante: (m, t) => t[0] || '' },
+      { name: 'Stories mit Stickern', muster: /^Stories mit Stickern$/, variante: (m, t) => t[0] || '' },
+    ],
+  },
   { name: 'Gedenken', kacheln: [{ name: 'Regenbogenbrücke', muster: /^Regenbogenbr(ü|ue)cke$/ }] },
-  { name: 'Ratgeber', kacheln: [{ name: 'Ratgeber', muster: /^Ratgeber$/ }, { name: 'Mythen und Fakten', muster: /^Mythen und Fakten$/ }] },
+  { name: 'Ratgeber', kacheln: [{ name: 'Ratgeber', muster: /^Ratgeber$/ }, { name: 'Mythen und Fakten', muster: /^Mythen und Fakten$/ }, { name: 'Neue Zahlen aus Spanien', muster: /^Neue Zahlen aus Spanien V(\d) \((\w+)/, variante: (m) => `V${m[1]} · ${m[2]}` }] },
   // Printmaterial (Auftrag der Nutzerin 24.11.2026): Aushang, Plakate, Urkunden, Flyer (Kacheln mit „folgt: true“
   // zeigen „Vorlagen folgen“, solange es keine Vorlagen gibt). Variante beim Aushang = Farbwelt („1 · Creme · Navy · Orange“).
   {

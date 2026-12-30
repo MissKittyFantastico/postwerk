@@ -127,8 +127,30 @@ export function speicherstatus(stand, text = '') {
 
 let dialogSchliessen = null;
 
+const FOKUSANKER = '[data-fokus], [data-plan], [data-id]';
+/**
+ * Merkt das fokussierte Element und liefert eine Funktion, die den Fokus dorthin zurückgibt. Wurde die Ansicht
+ * inzwischen neu gezeichnet, findet sie das entsprechende Element über seinen Anker (FOKUSANKER) wieder.
+ */
+function fokusMerken() {
+  const e = document.activeElement;
+  const anker = e.closest(FOKUSANKER);
+  const gleiche = (a) => [a, ...a.querySelectorAll(e.tagName)].filter((x) => x.tagName === e.tagName);
+  const stelle = anker && gleiche(anker).indexOf(e);
+  const bereich = anker && (anker.parentElement.closest('[id]') || document.body);
+  return () => {
+    if ($('#schleier').classList.contains('offen')) return;
+    const a = document.activeElement;
+    if (a !== document.body && !$('#dialog').contains(a)) return; // steht schon an einer neuen Stelle
+    if (e.isConnected) { e.focus(); return; }
+    const neu = anker && [...bereich.querySelectorAll(FOKUSANKER)].find((x) => ['fokus', 'plan', 'id'].every((k) => x.dataset[k] === anker.dataset[k]));
+    if (neu) (gleiche(neu)[stelle] || gleiche(neu)[0] || neu).focus();
+  };
+}
+
 export function dialog({ titel, unter = '', rumpf, knoepfe = [], breite, beimSchliessen }) {
   const schleier = $('#schleier');
+  const fokusZurueck = fokusMerken();
   $('#dialog-titel').textContent = titel;
   const u = $('#dialog-unter');
   u.textContent = unter;
@@ -167,12 +189,13 @@ export function dialog({ titel, unter = '', rumpf, knoepfe = [], breite, beimSch
   };
   document.addEventListener('keydown', beiTaste);
 
-  function schliessen() {
+  async function schliessen() {
     schleier.classList.remove('offen');
     document.removeEventListener('keydown', beiTaste);
     $('#dialog').style.width = '';
     dialogSchliessen = null;
-    if (beimSchliessen) beimSchliessen();
+    if (beimSchliessen) await beimSchliessen();
+    fokusZurueck();
   }
   dialogSchliessen = schliessen;
   setTimeout(() => {

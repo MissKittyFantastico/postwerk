@@ -23,6 +23,19 @@ let letzterFehler = '';
 let laeuft = null;
 let beiLayoutGespeichert = () => {};
 
+/** Rückruf, wenn ein neuer Entwurf zum ersten Mal gespeichert ist (Verknüpfung mit dem Redaktionsplan). */
+let beiErstemSpeichern = () => {};
+export function beiNeuemEntwurf(fn) {
+  beiErstemSpeichern = fn;
+}
+
+/** Weitere Teile der Oberfläche, die beim Schließen noch zu sichern sind: Liste von () => Promise<true | Fehlertext>. */
+const mitsichern = [];
+export function beimSchliessenSichern(fn) {
+  mitsichern.push(fn);
+}
+const weitereSichern = async () => (await Promise.all(mitsichern.map((fn) => fn()))).filter((x) => x !== true);
+
 export function beiVorlageGespeichert(fn) {
   beiLayoutGespeichert = fn;
 }
@@ -169,6 +182,7 @@ export async function jetztSpeichern() {
   if (!e || !ungesichert) return true;
   ungesichert = false;
   speicherstatus('speichert', 'Speichert …');
+  const neu = !e.id;
   laeuft = pw.entwuerfe.speichern(e);
   const r = await laeuft;
   laeuft = null;
@@ -178,6 +192,7 @@ export async function jetztSpeichern() {
       e.updatedAt = r.daten.updatedAt;
       e.createdAt = r.daten.createdAt;
     }
+    if (neu) beiErstemSpeichern(Object.assign({}, e, { id: r.daten.id }));
     letzterFehler = '';
     if (!ungesichert) speicherstatus('gespeichert', 'Entwurf gespeichert ' + uhrzeit());
     return true;
@@ -269,6 +284,7 @@ async function vorSchliessen() {
   for (const x of e ? offeneLayouts(e) : []) {
     offen.push(`Layoutänderungen an „${x.name}“ sind nur im Entwurf gesichert, die Vorlage selbst ist unverändert.`);
   }
+  offen.push(...await weitereSichern());
   const dialogOffen = document.querySelector('#schleier.offen [data-ungesichert="true"]');
   if (dialogOffen) offen.push('Ein geöffneter Dialog enthält noch nicht gespeicherte Eingaben.');
   return offen;
@@ -282,7 +298,9 @@ async function allesSpeichern() {
     if (r !== true) return 'Vorlage: ' + r;
   }
   const ok = await jetztSpeichern();
-  return ok ? true : 'Entwurf: ' + letzterFehler;
+  if (!ok) return 'Entwurf: ' + letzterFehler;
+  const [fehler] = await weitereSichern();
+  return fehler || true;
 }
 
 window.__pwVorSchliessen = vorSchliessen;

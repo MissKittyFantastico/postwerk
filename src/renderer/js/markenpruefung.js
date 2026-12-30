@@ -154,6 +154,10 @@ export function pruefen(vorlage, inhalt, aufbau, markenset, opt = {}) {
       if (l.maxChars && text.length > l.maxChars) {
         melde('warnung', 'Zeichenzahl', `„${name}“: ${text.length} Zeichen, das Feld ist auf ${l.maxChars} ausgelegt.`, l.id);
       }
+      // Eckige Klammern der Vorlagen („[X]“, „[Name]“) sind auszufüllen (RP23). Im Prüflauf der Originale stehen sie zu Recht.
+      if (!opt.beispielfotos) {
+        for (const p of new Set(text.match(/\[[^[\]]+\]/g))) melde('warnung', 'Platzhalter', `„${name}“: Platzhalter „${p}“ ist noch nicht ersetzt.`, l.id);
+      }
       if (vorlage.height === 1920 && !vorlage.kachelbereich && markenset.storyZone) {
         const z = markenset.storyZone;
         if (u.top < z.oben || u.bottom > vorlage.height - z.unten) {

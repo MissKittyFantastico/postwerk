@@ -5,7 +5,7 @@
  *   entwuerfe     Entwürfe (postwerk-entwurf/1), Schlüssel id
  *   vorlagen      am Handy geänderte Vorlagen (überdecken die mitgelieferten), Schlüssel id
  *   fotos         eigene Fotos { typ, daten: ArrayBuffer }, Schlüssel name (Prüfsumme + Endung)
- *   einstellungen Einstellungen, Schlüssel name
+ *   einstellungen Einstellungen (Schlüssel „alle“), Redaktionsplan mit Notizen (Schlüssel siehe plandateien.js)
  */
 const NAME = 'postwerk';
 const STAND = 1;
