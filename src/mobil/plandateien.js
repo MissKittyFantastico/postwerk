@@ -6,6 +6,7 @@
  * Datenbank anheben, und das scheitert, solange noch ein Fenster mit der alten Fassung offen ist.
  */
 import * as speicher from './speicher.js';
+import { dateiLesen } from './dateilesen.js';
 import { plandienst } from '../gemeinsam/plandienst.js';
 import { DATEIFEHLER, DATEI_MAX } from '../gemeinsam/plandokument.js';
 
@@ -66,6 +67,6 @@ export const planaufrufe = {
     const datei = await waehlen();
     if (!datei) return { abgebrochen: true };
     if (datei.size > DATEI_MAX) throw new Error(DATEIFEHLER.fremd);
-    return Object.assign({ dateiname: datei.name }, await dienst.pruefen(await datei.text()));
+    return Object.assign({ dateiname: datei.name }, await dienst.pruefen(await (await dateiLesen(datei)).text()));
   },
 };

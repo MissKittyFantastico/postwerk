@@ -13,6 +13,7 @@
  * Die Logik stammt aus den Modulen der Anwendung; hier steht nur die Bedienung.
  */
 import { bildErzeugen } from './bildausgabe.js';
+import { dateiLesen } from './dateilesen.js';
 import { druckErzeugen, PDF_DPI } from './druckausgabe.js';
 import { FORMATE, formatSchluessel, sparteVon, druckVon } from '../gemeinsam/formate.js';
 import { einordnen, istFlyer } from '../gemeinsam/anlaesse.js';
@@ -447,7 +448,11 @@ function fotosPanel() {
   for (const { gruppe, ebene: l } of gruppen) {
     const foto = e.inhalt.fotos[gruppe];
     const datei = K.el('input', { type: 'file', accept: 'image/*', hidden: true });
-    datei.addEventListener('change', () => datei.files[0] && fotoUebernehmen(gruppe, datei.files[0], Boolean(l.vorgabe)));
+    datei.addEventListener('change', async () => {
+      if (!datei.files[0]) return;
+      await fotoUebernehmen(gruppe, datei.files[0], Boolean(l.vorgabe));
+      datei.value = ''; // sonst meldet der Browser dasselbe Foto beim nächsten Mal nicht als neue Auswahl
+    });
     const zoom = K.el('input', { type: 'range', min: '1', max: '4', step: '0.01', value: String((foto && foto.zoom) || 1), 'aria-label': 'Ausschnitt vergrößern' });
     zoom.addEventListener('input', () => {
       foto.zoom = parseFloat(zoom.value);
@@ -485,7 +490,7 @@ const fotogruppeVon = (id) => {
 async function fotoUebernehmen(gruppe, datei, logo = false) {
   try {
     const png = logo && /png|svg|webp/.test(datei.type);
-    const blob = await fotoVorbereiten(datei, png);
+    const blob = await fotoVorbereiten(await dateiLesen(datei), png);
     const r = await pw().medien.ausDaten(blob, png ? 'png' : 'jpg', datei.name);
     if (!K.pruefe(r, 'Foto konnte nicht übernommen werden')) return;
     const e = K.zustand.entwurf;
