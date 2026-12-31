@@ -30,7 +30,7 @@ const sicher = (fn) => async (...a) => { try { return ok(await fn(...a)); } catc
 const tief = (o) => JSON.parse(JSON.stringify(o));
 const neueId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const stand = { mitgeliefert: new Map(), fotos: new Map(), markenset: null, baukasten: null, bereiche: [], geladen: new Map(), grafiken: new Set() };
+const stand = { version: '', mitgeliefert: new Map(), fotos: new Map(), markenset: null, baukasten: null, bereiche: [], geladen: new Map(), grafiken: new Set() };
 
 async function json(url) {
   const r = await fetch(url);
@@ -45,6 +45,7 @@ export async function bereit() {
     json(new URL('tokens.json', DESIGNSET)), json(new URL('massvorgaben.json', DESIGNSET)), json(new URL('symbole-index.json', DESIGNSET)),
   ]);
   for (const v of start.vertreter) stand.mitgeliefert.set(v.id, v);
+  stand.version = start.version;
   stand.bereiche = start.bereiche;
   stand.grafiken = new Set(start.grafiken); // nur mitgelieferte Grafiken haben eine Adresse in daten/medien
   stand.baukasten = start.baukasten;
@@ -198,5 +199,6 @@ const postwerk = {
     }),
   },
   plan: Object.fromEntries(Object.entries(planaufrufe).map(([name, fn]) => [name, sicher(fn)])),
+  hilfe: { info: sicher(async () => ({ fassung: 'handy', version: stand.version })) },
   ereignisse: { beiMenue: () => {}, beiFortschritt: () => {} },
 };

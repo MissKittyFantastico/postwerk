@@ -421,6 +421,8 @@ async function infoZeichnen() {
     platz = `${K.groesse(s.usage || 0)} belegt`;
   }
   const dauerhaft = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+  const speicherstand = [platz, dauerhaft ? 'dauerhaft gesichert' : ''].filter(Boolean).join(' · '); // leer: Browser macht keine Angabe
+  const { version } = K.pruefe(await pw().hilfe.info());
   const v = await vorratAbfragen();
   const stand = K.el('p', { class: 'hinweis', text: v ? (v.fehlt.length ? `Auf dem Handy: ${v.gesamt - v.fehlt.length} von ${v.gesamt} Dateien, die bei Bedarf geladen werden. Der Rest kommt beim ersten Öffnen – oder jetzt auf einmal.` : 'Alles ist auf dem Handy – Postwerk funktioniert vollständig ohne Internet.') : 'Der Stand des Zwischenspeichers ist noch nicht bekannt.' });
   const knopf = K.el('button', { class: 'knopf', text: 'Für unterwegs alles laden', disabled: !v || !v.fehlt.length, onclick: (ev) => allesLaden(ev.currentTarget, stand) });
@@ -432,12 +434,13 @@ async function infoZeichnen() {
     K.el('h2', { class: 'mikro', text: 'Ohne Internet' }),
     stand,
     K.el('div', { class: 'zeilen' }, [knopf]),
-    K.el('h2', { class: 'mikro', text: 'Speicher' }),
-    K.el('p', { class: 'hinweis', text: `${platz}${dauerhaft ? ' · dauerhaft gesichert' : ''}` }),
+    speicherstand ? [K.el('h2', { class: 'mikro', text: 'Speicher' }), K.el('p', { class: 'hinweis', text: speicherstand })] : null,
     K.el('h2', { class: 'mikro', text: 'Selbsttest' }),
-    K.el('p', { class: 'hinweis', text: 'Prüft, ob dieses Handy die Vorlagen genauso zeichnet wie Postwerk am Rechner: drei Vorlagen werden hier erzeugt und Pixel für Pixel mit Bildern vom Rechner verglichen.' }),
+    K.el('p', { class: 'hinweis', text: 'Prüft, ob dieses Handy die Vorlagen genauso zeichnet wie Postwerk am Rechner: vier Vorlagen werden hier erzeugt und Pixel für Pixel mit Bildern vom Rechner verglichen.' }),
     K.el('button', { class: 'knopf haupt', text: 'Selbsttest starten', onclick: (ev) => selbsttest(ev.currentTarget) }),
     K.el('div', { id: 'selbsttest' }),
+    K.el('h2', { class: 'mikro', text: 'Fassung' }),
+    K.el('p', { class: 'hinweis', text: `Postwerk ${version} · Handy-Fassung` }),
   );
 }
 
